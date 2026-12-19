@@ -12,7 +12,7 @@ const scale = 6;
 const buffer = 500;
 
 //Camera settings
-const fov = 100;
+const fov = 110;
 const cameraCords = [60,-100,10];
 const camera_angles = [0,0];// al[0], bet[1]
 const focalLenght =100;
@@ -24,6 +24,8 @@ const secPorFrame = 1/50;
 const msPorFrame= secPorFrame *100;
 const sizex = window.innerWidth;
 const sizey = window.innerHeight-15;
+
+
 //Classes
 
 class Vertex {
@@ -32,17 +34,18 @@ class Vertex {
     this.y=y;
     this.z=z;
     this.DepthCords;
+    this.size= 1;
+
     }
     draw(color){
 
-        let aux= getCameraPlane(this.x,this.y,this.z)
+        let aux= getProjectedPoint(this.x,this.y,this.z);
 
         this.DepthCords= cordCorrect(aux[0],aux[1]);
-
-        let size =1;
+        this.DepthCords[2]=aux[2];
 
         ctx.fillStyle=color;
-        ctx.fillRect(this.DepthCords[0]-(size/2),this.DepthCords[1]-(size/2),size,size);
+        ctx.fillRect(this.DepthCords[0]-(this.size/2),this.DepthCords[1]-(this.size/2),this.size,this.size);
 
     }
 }
@@ -98,19 +101,110 @@ function cordCorrect(x,y){
 function radians(degrees){
     return degrees*(Math.PI/180)
 }
-function dim(f){
-    return Math.sqrt(f[0]**2+f[1]**2+f[2]**2)
+
+function normalizarVector(x,y,z){
+    let dim = Math.sqrt(x**2+y**2+z**2);
+    let v = [x/dim,y/dim,z/dim];
+    return v;
 }
 
-function getCameraPlane(x,y,z){
+function productoEscalar(v,u){
+    return (v[0]*u[0])+(v[1]*u[1])+(v[2]*u[2]);
+}
+
+function productoVectorial(v,u){
+    return [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+}
+
+
+function rotarVector(v/*Vector Guia*/,k/*Vector a rotar*/,angle){
+    let v_prima = normalizarVector(v[0],v[1],v[2]);
+
+    let a = k.map(function(x){return x * Math.cos(radians(fov))})
+    let b = v_prima.map(function(x){return x* productoVectorial(v_prima,k)*Math.sin(radians(fov))})
+
+    let ab = a.map(function (num,idx) {return num +b[idx];})
+
+    return ab;
+}
+
+function normalFace(A,B,C,D,P){
+    ab = [B[0]-A[0],B[1]-A[1],B[2]-A[2]];
+    ac = [C[0]-A[0],C[1]-A[1],C[2]-A[2]];
+
+    let n1 = productoVectorial(ab,ac);
+
+    let s1 = productoEscalar(n1,[P[0]-A[0],P[1]-A[1],P[2]-A[2]]);
+
+
+    let r1 = productoEscalar(n1,[D[0]-A[0],D[1]-A[1],D[2]-A[2]]);
+
+    if (Math.sign(s1)== Math.sign(r1) || Math.sign(s1) == 0){
+        return true;
+    }else{
+        return false;
+    }
+
+}
+
+function InView(x,y,z){
+
+    let P = [x,y,z];
+
+    let PlaneAxis = getPlaneAxis();//0,x/1,y/2,z
+
+    //o de fov/2 e para que o maximo angulo non sexa + de 90, esto poderiase mirar decambialo
+
+    //Vectores guias para as esquinas
+    let m = rotarVector(PlaneAxis[2],PlaneAxis[0],radians(fov/2));
+    let l = rotarVector(PlaneAxis[2],PlaneAxis[0],radians(-fov/2));
+
+
+    let b = rotarVector(PlaneAxis[1],m,radians(10));//Esquina inferior dereita
+
+    let c = rotarVector(PlaneAxis[1],l,radians(10));//Esquina inferior esquerda
+
+    let d = rotarVector(PlaneAxis[1],m,radians(-10));//Esquina superior dereita
+
+    let e = rotarVector(PlaneAxis[1],l,radians(-10));//Esquina superior esquerda
+
+
+    let faceA = normalFace(cameraCords,b,c,d,P);
+
+    let faceB = normalFace(cameraCords,b,d,e,P);
+
+    let faceC = normalFace(cameraCords,d,e,b,P);
+
+    let faceD = normalFace(cameraCords,e,c,b,P);
+
+    let faceE = normalFace(b,c,d,cameraCords,P)
+
+    let inside = faceA && faceB && faceC && faceD && faceE;
+
+
+    return inside;
+}
+
+function getPlaneAxis(){
+
+let y1 = [-Math.sin(radians(camera_angles[1])),Math.cos(radians(camera_angles[1])),0];
+let z1 = [-Math.cos(radians(camera_angles[1]))*Math.sin(radians(camera_angles[0])),-Math.sin(radians(camera_angles[1]))*Math.sin(radians(camera_angles[0])),Math.cos(radians(camera_angles[0]))];
+let x1 = [Math.cos(radians(camera_angles[1]))*Math.cos(radians(camera_angles[0])),Math.sin(radians(camera_angles[1]))*Math.cos(radians(camera_angles[0])),Math.sin(radians(camera_angles[0]))]
+
+return [x1,y1,z1];
+}
+
+function getProjectedPoint(x,y,z){
 
 let B=[0,0,0];
 let h;
 let n;
 
-B[0]= cameraCords[0]+(camera_distance* Math.cos(camera_angles[0]*(Math.PI/180))*Math.cos(camera_angles[1]*(Math.PI/180)));
-B[1]= cameraCords[1]+camera_distance* Math.cos(camera_angles[0]*(Math.PI/180))*Math.sin(camera_angles[1]*(Math.PI/180));
-B[2]= cameraCords[2]+camera_distance* Math.sin(camera_angles[0]*(Math.PI/180));
+// Calcular o plano
+
+B[0]= cameraCords[0]+camera_distance* Math.cos(radians(camera_angles[0]))*Math.cos(radians(camera_angles[1]));
+B[1]= cameraCords[1]+camera_distance* Math.cos(radians(camera_angles[0]))*Math.sin(radians(camera_angles[1]));
+B[2]= cameraCords[2]+camera_distance* Math.sin(radians(camera_angles[0]));
 
 n=[B[0]-cameraCords[0],B[1]-cameraCords[1],B[2]-cameraCords[2]];
 
@@ -120,15 +214,16 @@ let D=(-n[0]*x-n[1]*y-n[2]*z+h)/((n[0])**2+(n[1])**2+(n[2])**2)
 
 let P= [x-D*(-n[0]),y-D*(-n[1]),z-D*(-n[2])];
 
-let y1 = [-Math.sin(radians(camera_angles[1])),Math.cos(radians(camera_angles[1])),0];
-let z1 = [-Math.cos(radians(camera_angles[1]))*Math.sin(radians(camera_angles[0])),-Math.sin(radians(camera_angles[1]))*Math.sin(radians(camera_angles[0])),Math.cos(radians(camera_angles[0]))];
+
+//Calcular as cordenadas dentro do plano do punto
+let PlaneAxis = getPlaneAxis();
 
 let dxa = [P[0]-B[0],P[1]-B[1],P[2]-B[2]];
 
-let xx = dxa[0]* y1[0]+dxa[1]* y1[1]+dxa[2]* y1[2]
-let yy = dxa[0]* z1[0]+dxa[1]* z1[1]+dxa[2]* z1[2]
+let xx = dxa[0]* PlaneAxis[1][0]+dxa[1]*PlaneAxis[1][1]+dxa[2]* PlaneAxis[1][2]
+let yy = dxa[0]* PlaneAxis[2][0]+dxa[1]* PlaneAxis[2][1]+dxa[2]* PlaneAxis[2][2]
 
-return [xx,yy];
+return [xx,yy,inView(x,y,z)];
 }
 
 
@@ -186,3 +281,4 @@ const b = new Vertex(100,0,-100)
 const c = new Vertex(60,100,100)
 
 const triangulo = new Triangle(a,b,c,"red")
+triangulo.draw()
