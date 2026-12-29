@@ -21,8 +21,8 @@ const camera_distance=300;
 
 const secPorFrame = 1/50;
 const msPorFrame= secPorFrame *100;
-const sizex = window.innerWidth;
-const sizey = window.innerHeight-15;
+let sizex = window.innerWidth;
+let sizey = window.innerHeight-15;
 
 
 //Classes
@@ -313,9 +313,6 @@ function DrawLine(A,B,color){
 
 }
 
-const resize = () => {
-    HDcanvas()
-}
 
 function movement(key){
     let axis = getPlaneAxis();
@@ -348,25 +345,12 @@ function movement(key){
     }
 }
 
-
-function HDcanvas(){
-
-canvas.style.width = sizex +"px";
-canvas.style.height = sizey +"px";
-
-canvas.width = Math.floor(sizex * scale);
-canvas.height = Math.floor(sizey * scale);
-
-ctx.scale(scale, scale);
+function clear(){
+        ctx.clearRect(0,0,sizex,sizey);
 
 }
 
-//Inicializacion
-resize()
-let full = true;
-//window.addEventListener('resize',resize)
 
-window.addEventListener("keydown",(e)=>{movement(e);clear();drawwwww();console.log(camera_angles)})
 
 // The four "front" vertices
 const vAf = new vertice (-20, 50, 10)
@@ -380,10 +364,6 @@ const vBb = new vertice (-20, 60,0 )
 const vCb = new vertice (-10, 60,0 )
 const vDb = new vertice (-10, 60,10)
 
-function clear(){
-        ctx.clearRect(0,0,sizex,sizey);
-
-}
 
 function drawwwww(){
 // The front face
@@ -405,4 +385,34 @@ DrawLine(ProjectVertex(vCf), ProjectVertex(vCb), "GREEN");
 DrawLine(ProjectVertex(vDf), ProjectVertex(vDb), "GREEN");
 }
 
-drawwwww();
+
+
+function HDcanvas(){
+
+ sizex = window.innerWidth-18;
+ sizey = window.innerHeight-15;
+
+
+canvas.style.width = sizex +"px";
+canvas.style.height = sizey +"px";
+
+canvas.width = Math.floor(sizex * scale);
+canvas.height = Math.floor(sizey * scale);
+
+ctx.setTransform(scale, 0, 0, scale, 0, 0);
+}
+
+const resize = () => {
+    HDcanvas();
+    clear();
+    drawwwww();
+}
+
+
+//Inicializacion
+resize()
+let full = true;
+
+window.addEventListener('resize',resize)
+
+window.addEventListener("keydown",(e)=>{movement(e);clear();drawwwww();console.log(camera_angles)})
