@@ -1,31 +1,23 @@
-//Constantes
+///**************** CONSTANTES/VARIABLES ******************///
 
-const greyScale = "$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,\"^`\'.";
+
+//const greyScale = "$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,\"^`\'.";
 
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
 
-ctx.font = "monospace"
+//ctx.font = "monospace"
 
 const scale = 6;
-
-const buffer = 500;
-
-//Camera settings
-const fov = 110;
-let cameraCords = [60,-100,10];
+//let cameraCords = [60,-100,10];
+let cameraCords = [0,0,10]
 let camera_angles = [0,90];// al[0], bet[1]
-const focalLenght =100;
-const camera_distance=300;
+let camera_distance=300;// funciona :|
 
 
-const secPorFrame = 1/50;
-const msPorFrame= secPorFrame *100;
-let sizex = window.innerWidth;
-let sizey = window.innerHeight-15;
+let queue = [];
 
-
-//Classes
+///**************** CLASES/OBXECTOS ******************///
 
 class vertice {
     constructor(x,y,z){
@@ -35,21 +27,13 @@ class vertice {
 
         this.projectedCords;
         this.View;
-        this.size;
-    }
-
-    getSize(){
-        //this.size = Depth_Size(this.x,this.y,this.z);
-        this.size = 1;
+        this.size=1;
     }
 
     update(){
         let aux= getProjectedPoint(this.x,this.y,this.z);
         this.projectedCords = cordCorrect(aux[0],aux[1]);
         this.View = aux[2];
-        this.getSize();
-
-
     }
 
     draw(color){
@@ -63,7 +47,7 @@ class vertice {
     }
 }
 
-class Triag {
+class Triangulo {
     constructor(v1,v2,v3,color){
         this.verts = [v1,v2,v3];
         this.vertices = [];
@@ -79,7 +63,6 @@ class Triag {
             this.verts[i].update();
             if(this.verts[1].View){
                 this.View = true;
-                //this.size= getSize();
             }
         }
     }
@@ -116,18 +99,52 @@ class Triag {
     }
 }
 
+class Cube{
+    constructor(vAf,vBf,vCf,vDf,vAb,vBb,vCb,vDb,color){
+    this.vAf=vAf;
+    this.vBf=vBf;
+    this.vCf=vCf;
+    this.vDf=vDf;
+    this.vAb=vAb;
+    this.vBb=vBb;
+    this.vCb=vCb;
+    this.vDb=vDb;
+    this.color = color;
+    }
+
+    draw(){
+    // The front face
+    DrawLine(ProjectVertex(this.vAf), ProjectVertex(this.vBf), "BLUE");
+    DrawLine(ProjectVertex(this.vBf), ProjectVertex(this.vCf), "BLUE");
+    DrawLine(ProjectVertex(this.vCf), ProjectVertex(this.vDf), "BLUE");
+    DrawLine(ProjectVertex(this.vDf), ProjectVertex(this.vAf), "BLUE");
+
+    // The back face
+    DrawLine(ProjectVertex(this.vAb), ProjectVertex(this.vBb), "RED");
+    DrawLine(ProjectVertex(this.vBb), ProjectVertex(this.vCb), "RED");
+    DrawLine(ProjectVertex(this.vCb), ProjectVertex(this.vDb), "RED");
+    DrawLine(ProjectVertex(this.vDb), ProjectVertex(this.vAb), "RED");
+
+    // The front-to-back edges
+    DrawLine(ProjectVertex(this.vAf), ProjectVertex(this.vAb), "GREEN");
+    DrawLine(ProjectVertex(this.vBf), ProjectVertex(this.vBb), "GREEN");
+    DrawLine(ProjectVertex(this.vCf), ProjectVertex(this.vCb), "GREEN");
+    DrawLine(ProjectVertex(this.vDf), ProjectVertex(this.vDb), "GREEN");
+    }
+}
+
+///**************** FUNCIONS ******************///
 
 
-
-//Functions
-
-/***************MATEMATICAS***************/
+/*********MATEMATICAS*********/
 
 function cordCorrect(x,y){
+    //Conversion dende o espacio tridimensinal ao canvas
     return [x+(sizex/2),(sizey/2)-y];
 }
 
 function radians(degrees){
+    //Conversion de grados a radians
     return degrees*(Math.PI/180)
 }
 
@@ -136,16 +153,19 @@ function normalizarVector(x,y,z){
     let v = [x/dim,y/dim,z/dim];
     return v;
 }
-
+/*
 function dist2Puntos(A,B){
+    //Distancia entre dous puntos
     return Math.sqrt((B[0]-A[0])**2+(B[1]-A[1])**2+(B[2]-A[2])**2)
 }
-
+*/
 function productoEscalar(v,u){
+
     return (v[0]*u[0])+(v[1]*u[1])+(v[2]*u[2]);
 }
 
 function productoVectorial(v,u){
+
     return [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
 }
 
@@ -153,9 +173,7 @@ function rotarVector(v/*Vector Guia*/,k/*Vector a rotar*/,angle){
     let v_prima = normalizarVector(v[0],v[1],v[2]);
 
     let a = k.map(function(x){return x * Math.cos(angle)})
-
     let b = productoVectorial(v_prima,k).map(function(x){return x * Math.sin(angle)})
-
     let c = v_prima.map(function(x){return x * productoEscalar(v_prima,k)*(1-Math.cos(angle))})
 
     let ab = a.map(function (num,idx) {return num +b[idx];})
@@ -164,6 +182,7 @@ function rotarVector(v/*Vector Guia*/,k/*Vector a rotar*/,angle){
     return abc;
 }
 
+//Usada na inView function
 function normalFace(A,B,C,D,P){
     ab = [B[0]-A[0],B[1]-A[1],B[2]-A[2]];
     ac = [C[0]-A[0],C[1]-A[1],C[2]-A[2]];
@@ -171,8 +190,6 @@ function normalFace(A,B,C,D,P){
     let n1 = productoVectorial(ab,ac);
 
     let s1 = productoEscalar(n1,[P[0]-A[0],P[1]-A[1],P[2]-A[2]]);
-
-
     let r1 = productoEscalar(n1,[D[0]-A[0],D[1]-A[1],D[2]-A[2]]);
 
     if (Math.sign(s1)== Math.sign(r1) || Math.sign(s1) == 0){
@@ -180,9 +197,7 @@ function normalFace(A,B,C,D,P){
     }else{
         return false;
     }
-
 }
-
 
 function getPlaneAxis(){
 
@@ -194,9 +209,6 @@ return [x1,y1,z1];
 }
 
 function getPlanePoint(vector,plano,h,B){
-
-
-
     let P =[(vector[0]*h)/(plano[0]*vector[0]+plano[1]*vector[1]+plano[2]*vector[2]),(vector[1]*h)/(plano[0]*vector[0]+plano[1]*vector[1]+plano[2]*vector[2]),(vector[2]*h)/(plano[0]*vector[0]+plano[1]*vector[1]+plano[2]*vector[2])];
 
     let PlaneAxis = getPlaneAxis();
@@ -210,11 +222,11 @@ function getPlanePoint(vector,plano,h,B){
 
 function getProjectedPoint(x,y,z){
 
-let B=[0,0,0];
+let B=[];
 let h;
 let n;
 
-// Calcular o plano
+// Calcular o vector normal do plano
 
 B[0]= cameraCords[0]+camera_distance* Math.cos(radians(camera_angles[0]))*Math.cos(radians(camera_angles[1]));
 B[1]= cameraCords[1]+camera_distance* Math.cos(radians(camera_angles[0]))*Math.sin(radians(camera_angles[1]));
@@ -226,20 +238,11 @@ h=n[0]*B[0]+n[1]*B[1]+n[2]*B[2];
 
 let D=(-n[0]*x-n[1]*y-n[2]*z+h)/((n[0])**2+(n[1])**2+(n[2])**2)
 
-
-//Punto do plano
+//Vector dende a camara ata o punto
 let vector= [x-cameraCords[0],y-cameraCords[1],z-cameraCords[2]];
 
 let P = getPlanePoint(vector,n,h,B);
 
-//Calcular as cordenadas dentro do plano do punto
-/*let PlaneAxis = getPlaneAxis();
-
-let dxa = [P[0]-B[0],P[1]-B[1],P[2]-B[2]];
-
-let xx = dxa[0]* PlaneAxis[1][0]+dxa[1]*PlaneAxis[1][1]+dxa[2]* PlaneAxis[1][2]
-let yy = dxa[0]* PlaneAxis[2][0]+dxa[1]* PlaneAxis[2][1]+dxa[2]* PlaneAxis[2][2]
-*/
 return [P[0],P[1],InView(x,y,z)];
 }
 
@@ -287,20 +290,19 @@ function InView(x,y,z){
 }
 
 
-/****************RENDERIZADO******************/
+
+
+/*********RENDERIZADO*********/
+
+function clear(){
+    //Clear the canvas
+    ctx.clearRect(0,0,sizex,sizey);
+}
 
 function ProjectVertex(v) {
     v.draw("red");
     return v;
 }
-/*
-function Depth_Size(x,y,z){
-    let P =[x,y,z];
-    let F = getPlaneAxis()[0];
-    let ds =  productoEscalar(P.map(function(num,idx){return num - cameraCords[idx]}),F);
-    return ds
-}
-*/
 
 function DrawLine(A,B,color){
             ctx.beginPath();
@@ -343,27 +345,8 @@ function movement(key){
             cameraCords = cameraCords.map(function(num,idx){return num - axis[2][idx]});
             break;
     }
-}
-
-function clear(){
-        ctx.clearRect(0,0,sizex,sizey);
 
 }
-
-
-
-// The four "front" vertices
-const vAf = new vertice (-20, 50, 10)
-const vBf = new vertice (-20,  50,0 )
-const vCf = new vertice (-10,  50,0)
-const vDf = new vertice (-10,  50,10)
-
-// The four "back" vertices
-const vAb = new vertice (-20, 60,10)
-const vBb = new vertice (-20, 60,0 )
-const vCb = new vertice (-10, 60,0 )
-const vDb = new vertice (-10, 60,10)
-
 
 function drawwwww(){
 // The front face
@@ -385,7 +368,14 @@ DrawLine(ProjectVertex(vCf), ProjectVertex(vCb), "GREEN");
 DrawLine(ProjectVertex(vDf), ProjectVertex(vDb), "GREEN");
 }
 
+function refresh(){
+    clear();
+    for (let x in queue){
+        queue[x].draw();
+    }
+}
 
+/*********CONFIGURACION DO CANVAS*********/
 
 function HDcanvas(){
 
@@ -400,19 +390,38 @@ canvas.width = Math.floor(sizex * scale);
 canvas.height = Math.floor(sizey * scale);
 
 ctx.setTransform(scale, 0, 0, scale, 0, 0);
+
 }
 
 const resize = () => {
     HDcanvas();
-    clear();
-    drawwwww();
+    refresh();
 }
 
+///**************** INICIALIZACION ******************///
 
-//Inicializacion
+
+
+
+// The four "front" vertices
+const vAf = new vertice (-20, 50, 10)
+const vBf = new vertice (-20,  50,0 )
+const vCf = new vertice (-10,  50,0)
+const vDf = new vertice (-10,  50,10)
+
+// The four "back" vertices
+const vAb = new vertice (-20, 60,10)
+const vBb = new vertice (-20, 60,0 )
+const vCb = new vertice (-10, 60,0 )
+const vDb = new vertice (-10, 60,10)
+
+
+const cubo = new Cube(vAf,vBf,vCf,vDf,vAb,vBb,vCb,vDb);
+queue.push(cubo);
+
 resize()
-let full = true;
 
 window.addEventListener('resize',resize)
+window.addEventListener("keydown",(e)=>{movement(e);refresh();console.log(camera_angles)})
 
-window.addEventListener("keydown",(e)=>{movement(e);clear();drawwwww();console.log(camera_angles)})
+cubo.draw()

@@ -1,6 +1,10 @@
 # cttc.github.io
 Esto simplemente é unha proba de páxina web persoal
 
-## To-do
+# Controis (temp)
 
-- ( )Meter o de actualizacion de frames, crear o bucle e que actualice de cada vez
+- WASD: movemento tradicional adiante,esquerda,atras e dereita, respectivamente.
+- QE: movemento horizontal da vista
+- ###:movemento vertical da vista(Queda por poñer)
+- Espacio (TEMP): "Saltar",aumentar a cordenada tridimensional(z)
+- T (TEMP):Baixar,disminuir a cordenada tridimensional
