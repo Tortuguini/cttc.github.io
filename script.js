@@ -315,7 +315,7 @@ function DrawLine(A,B,color){
 
 }
 
-
+/*
 function movement(key){
     let axis = getPlaneAxis();
 
@@ -353,7 +353,7 @@ function movement(key){
     }
 
 }
-
+*/
 function drawwwww(){
 // The front face
 DrawLine(ProjectVertex(vAf), ProjectVertex(vBf), "BLUE");
@@ -406,8 +406,75 @@ const resize = () => {
 
 ///**************** INICIALIZACION ******************///
 
+// Source - https://stackoverflow.com/a/12444641
+// Posted by Braden Best, modified by community. See post 'Timeline' for change history
+// Retrieved 2026-12-31, License - CC BY-SA 4.0
 
 
+var map = {}; // You could also use an array
+onkeydown = onkeyup = function(e){
+    e = e || event; // to deal with IE
+    map[e.code] = e.type == 'keydown';
+    /* insert conditional here */
+
+    let axis = getPlaneAxis();
+
+    if(map["KeyD"]){cameraCords = cameraCords.map(function(num,idx){return num +axis[1][idx]});}
+    if(map["KeyW"]){cameraCords = cameraCords.map(function(num,idx){return num +axis[0][idx]});}
+    if(map["KeyA"]){cameraCords = cameraCords.map(function(num,idx){return num -axis[1][idx]});}
+    if(map["KeyS"]){cameraCords = cameraCords.map(function(num,idx){return num -axis[0][idx]});}
+    if(map["Space"]){cameraCords = cameraCords.map(function(num,idx){return num +axis[2][idx]});}
+    if(map["KeyT"]){cameraCords = cameraCords.map(function(num,idx){return num -axis[2][idx]});}
+
+    if(map["KeyQ"]){camera_angles[1] -=1;}
+    if(map["KeyE"]){camera_angles[1] +=1;}
+    if(map["KeyR"]){camera_angles[0] +=1;}
+    if(map["KeyF"]){camera_angles[0] -=1;}
+
+   refresh();
+
+}
+
+/*
+function movement(key){
+    let axis = getPlaneAxis();
+    console.log(key.code)
+
+    switch(key.code){
+        case "KeyD":
+            cameraCords = cameraCords.map(function(num,idx){return num +axis[1][idx]});
+            break;
+        case "KeyW":
+            cameraCords = cameraCords.map(function(num,idx){return num + axis[0][idx]});
+            break;
+        case "KeyA":
+            cameraCords = cameraCords.map(function(num,idx){return num - axis[1][idx]});
+            break;
+        case "KeyS":
+            cameraCords = cameraCords.map(function(num,idx){return num - axis[0][idx]});
+            break;
+        case "Space":
+            cameraCords = cameraCords.map(function(num,idx){return num + axis[2][idx]});
+            break;
+        case "KeyT":
+            cameraCords = cameraCords.map(function(num,idx){return num - axis[2][idx]});
+            break;
+        case "KeyQ":
+            camera_angles[1] -=1;
+            break;
+        case "KeyE":
+            camera_angles[1] +=1;
+            break;
+        case "KeyR":
+            camera_angles[0] +=1;
+            break;
+        case "KeyF":
+            camera_angles[0] -=1;
+            break;
+    }
+
+}
+*/
 
 // The four "front" vertices
 const vAf = new vertice (-20, 50, 10)
@@ -428,6 +495,6 @@ queue.push(cubo);
 resize()
 
 window.addEventListener('resize',resize)
-window.addEventListener("keydown",(e)=>{movement(e);refresh();console.log(camera_angles)})
+//window.addEventListener("keydown",(e)=>{movement(e);refresh();console.log(camera_angles)})
 
 cubo.draw()
