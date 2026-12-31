@@ -114,22 +114,22 @@ class Cube{
 
     draw(){
     // The front face
-    DrawLine(ProjectVertex(this.vAf), ProjectVertex(this.vBf), "BLUE");
-    DrawLine(ProjectVertex(this.vBf), ProjectVertex(this.vCf), "BLUE");
-    DrawLine(ProjectVertex(this.vCf), ProjectVertex(this.vDf), "BLUE");
-    DrawLine(ProjectVertex(this.vDf), ProjectVertex(this.vAf), "BLUE");
+    DrawLine(ProjectVertex(this.vAf), ProjectVertex(this.vBf), this.color);
+    DrawLine(ProjectVertex(this.vBf), ProjectVertex(this.vCf), this.color);
+    DrawLine(ProjectVertex(this.vCf), ProjectVertex(this.vDf), this.color);
+    DrawLine(ProjectVertex(this.vDf), ProjectVertex(this.vAf), this.color);
 
     // The back face
-    DrawLine(ProjectVertex(this.vAb), ProjectVertex(this.vBb), "RED");
-    DrawLine(ProjectVertex(this.vBb), ProjectVertex(this.vCb), "RED");
-    DrawLine(ProjectVertex(this.vCb), ProjectVertex(this.vDb), "RED");
-    DrawLine(ProjectVertex(this.vDb), ProjectVertex(this.vAb), "RED");
+    DrawLine(ProjectVertex(this.vAb), ProjectVertex(this.vBb), this.color);
+    DrawLine(ProjectVertex(this.vBb), ProjectVertex(this.vCb), this.color);
+    DrawLine(ProjectVertex(this.vCb), ProjectVertex(this.vDb), this.color);
+    DrawLine(ProjectVertex(this.vDb), ProjectVertex(this.vAb), this.color);
 
     // The front-to-back edges
-    DrawLine(ProjectVertex(this.vAf), ProjectVertex(this.vAb), "GREEN");
-    DrawLine(ProjectVertex(this.vBf), ProjectVertex(this.vBb), "GREEN");
-    DrawLine(ProjectVertex(this.vCf), ProjectVertex(this.vCb), "GREEN");
-    DrawLine(ProjectVertex(this.vDf), ProjectVertex(this.vDb), "GREEN");
+    DrawLine(ProjectVertex(this.vAf), ProjectVertex(this.vAb), this.color);
+    DrawLine(ProjectVertex(this.vBf), ProjectVertex(this.vBb), this.color);
+    DrawLine(ProjectVertex(this.vCf), ProjectVertex(this.vCb), this.color);
+    DrawLine(ProjectVertex(this.vDf), ProjectVertex(this.vDb), this.color);
     }
 }
 
@@ -332,17 +332,23 @@ function movement(key){
         case "KeyS":
             cameraCords = cameraCords.map(function(num,idx){return num - axis[0][idx]});
             break;
+        case "Space":
+            cameraCords = cameraCords.map(function(num,idx){return num + axis[2][idx]});
+            break;
+        case "KeyT":
+            cameraCords = cameraCords.map(function(num,idx){return num - axis[2][idx]});
+            break;
         case "KeyQ":
             camera_angles[1] -=1;
             break;
         case "KeyE":
             camera_angles[1] +=1;
             break;
-        case "Space":
-            cameraCords = cameraCords.map(function(num,idx){return num + axis[2][idx]});
+        case "KeyR":
+            camera_angles[0] +=1;
             break;
-        case "KeyT":
-            cameraCords = cameraCords.map(function(num,idx){return num - axis[2][idx]});
+        case "KeyF":
+            camera_angles[0] -=1;
             break;
     }
 
@@ -416,7 +422,7 @@ const vCb = new vertice (-10, 60,0 )
 const vDb = new vertice (-10, 60,10)
 
 
-const cubo = new Cube(vAf,vBf,vCf,vDf,vAb,vBb,vCb,vDb);
+const cubo = new Cube(vAf,vBf,vCf,vDf,vAb,vBb,vCb,vDb,"white");
 queue.push(cubo);
 
 resize()
