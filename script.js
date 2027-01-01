@@ -11,7 +11,7 @@ const ctx = canvas.getContext('2d');
 const scale = 6;
 //let cameraCords = [60,-100,10];
 let cameraCords = [0,0,10]
-let camera_angles = [0,90];// al[0], bet[1]
+let camera_angles = [0,55];// al[0], bet[1]
 let camera_distance=300;// funciona :|
 
 
@@ -33,7 +33,11 @@ class vertice {
     update(){
         let aux= getProjectedPoint(this.x,this.y,this.z);
         this.projectedCords = cordCorrect(aux[0],aux[1]);
-        this.View = aux[2];
+
+        if((this.projectedCords[0]<=sizex && this.projectedCords[0] >= 0) && (this.projectedCords[1]<=sizey && this.projectedCords[1] >= 0)){
+            this.View = true;
+        }else{ this.View = false;}
+
     }
 
     draw(color){
@@ -61,7 +65,7 @@ class Triangulo {
 
         for(const i in this.verts){
             this.verts[i].update();
-            if(this.verts[1].View){
+            if(this.verts[i].View){
                 this.View = true;
             }
         }
@@ -101,35 +105,47 @@ class Triangulo {
 
 class Cube{
     constructor(vAf,vBf,vCf,vDf,vAb,vBb,vCb,vDb,color){
-    this.vAf=vAf;
-    this.vBf=vBf;
-    this.vCf=vCf;
-    this.vDf=vDf;
-    this.vAb=vAb;
-    this.vBb=vBb;
-    this.vCb=vCb;
-    this.vDb=vDb;
+    this.verts = [vAf,vBf,vCf,vDf,vAb,vBb,vCb,vDb];
     this.color = color;
+    this.View;
     }
 
+    checkView(){
+        this.View = false;
+
+        for(const i in this.verts){
+            this.verts[i].update();
+            if(this.verts[i].View){
+                this.View = true;
+            }
+        }
+    }
+
+
     draw(){
-    // The front face
-    DrawLine(ProjectVertex(this.vAf), ProjectVertex(this.vBf), this.color);
-    DrawLine(ProjectVertex(this.vBf), ProjectVertex(this.vCf), this.color);
-    DrawLine(ProjectVertex(this.vCf), ProjectVertex(this.vDf), this.color);
-    DrawLine(ProjectVertex(this.vDf), ProjectVertex(this.vAf), this.color);
 
-    // The back face
-    DrawLine(ProjectVertex(this.vAb), ProjectVertex(this.vBb), this.color);
-    DrawLine(ProjectVertex(this.vBb), ProjectVertex(this.vCb), this.color);
-    DrawLine(ProjectVertex(this.vCb), ProjectVertex(this.vDb), this.color);
-    DrawLine(ProjectVertex(this.vDb), ProjectVertex(this.vAb), this.color);
+        this.checkView()
 
-    // The front-to-back edges
-    DrawLine(ProjectVertex(this.vAf), ProjectVertex(this.vAb), this.color);
-    DrawLine(ProjectVertex(this.vBf), ProjectVertex(this.vBb), this.color);
-    DrawLine(ProjectVertex(this.vCf), ProjectVertex(this.vCb), this.color);
-    DrawLine(ProjectVertex(this.vDf), ProjectVertex(this.vDb), this.color);
+    if(this.View){
+        // The front face
+        DrawLine(ProjectVertex(this.verts[0]), ProjectVertex(this.verts[1]), /*his.color*/ "RED");
+        DrawLine(ProjectVertex(this.verts[1]), ProjectVertex(this.verts[2]), /*his.color*/ "WHITE");
+        DrawLine(ProjectVertex(this.verts[2]), ProjectVertex(this.verts[3]), /*his.color*/ "purple");
+        DrawLine(ProjectVertex(this.verts[3]), ProjectVertex(this.verts[0]), /*his.color*/ "blue");
+
+        // The back face
+        DrawLine(ProjectVertex(this.verts[4]), ProjectVertex(this.verts[5]), /*his.color*/ "pink");
+        DrawLine(ProjectVertex(this.verts[5]), ProjectVertex(this.verts[6]), /*his.color*/ "#00b3b3");
+        DrawLine(ProjectVertex(this.verts[6]), ProjectVertex(this.verts[7]), /*his.color*/ "#7f00ff");
+        DrawLine(ProjectVertex(this.verts[7]), ProjectVertex(this.verts[4]), /*his.color*/ "yellow");
+
+        // The front-to-back edges
+        DrawLine(ProjectVertex(this.verts[0]), ProjectVertex(this.verts[4]), /*his.color*/ "magenta");
+        DrawLine(ProjectVertex(this.verts[1]), ProjectVertex(this.verts[5]), /*his.color*/ "grey");
+        DrawLine(ProjectVertex(this.verts[2]), ProjectVertex(this.verts[6]), /*his.color*/ "cyan");
+        DrawLine(ProjectVertex(this.verts[3]), ProjectVertex(this.verts[7]), /*his.color*/ "orange");
+
+        }
     }
 }
 
@@ -294,6 +310,22 @@ function InView(x,y,z){
 
 /*********RENDERIZADO*********/
 
+function drawFace(A,B,C,D,color){
+
+let face = new Path2D();
+
+face.moveTo(A.projectedCords[0],A.projectedCords[1])
+face.lineTo(B.projectedCords[0],B.projectedCords[1])
+face.lineTo(C.projectedCords[0],C.projectedCords[1])
+face.lineTo(D.projectedCords[0],D.projectedCords[1])
+face.lineTo(A.projectedCords[0],A.projectedCords[1])
+
+face.closePath();
+ctx.fillStyle = color;
+ctx.fill(face)
+
+}
+
 function clear(){
     //Clear the canvas
     ctx.clearRect(0,0,sizex,sizey);
@@ -315,45 +347,8 @@ function DrawLine(A,B,color){
 
 }
 
-/*
-function movement(key){
-    let axis = getPlaneAxis();
 
-    switch(key.code){
-        case "KeyD":
-            cameraCords = cameraCords.map(function(num,idx){return num +axis[1][idx]});
-            break;
-        case "KeyW":
-            cameraCords = cameraCords.map(function(num,idx){return num + axis[0][idx]});
-            break;
-        case "KeyA":
-            cameraCords = cameraCords.map(function(num,idx){return num - axis[1][idx]});
-            break;
-        case "KeyS":
-            cameraCords = cameraCords.map(function(num,idx){return num - axis[0][idx]});
-            break;
-        case "Space":
-            cameraCords = cameraCords.map(function(num,idx){return num + axis[2][idx]});
-            break;
-        case "KeyT":
-            cameraCords = cameraCords.map(function(num,idx){return num - axis[2][idx]});
-            break;
-        case "KeyQ":
-            camera_angles[1] -=1;
-            break;
-        case "KeyE":
-            camera_angles[1] +=1;
-            break;
-        case "KeyR":
-            camera_angles[0] +=1;
-            break;
-        case "KeyF":
-            camera_angles[0] -=1;
-            break;
-    }
 
-}
-*/
 function drawwwww(){
 // The front face
 DrawLine(ProjectVertex(vAf), ProjectVertex(vBf), "BLUE");
@@ -372,12 +367,17 @@ DrawLine(ProjectVertex(vAf), ProjectVertex(vAb), "GREEN");
 DrawLine(ProjectVertex(vBf), ProjectVertex(vBb), "GREEN");
 DrawLine(ProjectVertex(vCf), ProjectVertex(vCb), "GREEN");
 DrawLine(ProjectVertex(vDf), ProjectVertex(vDb), "GREEN");
+
 }
 
 function refresh(){
     clear();
     for (let x in queue){
         queue[x].draw();
+        console.log(sizex)
+        console.log(sizey)
+        console.log(queue[x])
+
     }
 }
 
@@ -391,6 +391,7 @@ function HDcanvas(){
 
 canvas.style.width = sizex +"px";
 canvas.style.height = sizey +"px";
+
 
 canvas.width = Math.floor(sizex * scale);
 canvas.height = Math.floor(sizey * scale);
@@ -434,47 +435,6 @@ onkeydown = onkeyup = function(e){
    refresh();
 
 }
-
-/*
-function movement(key){
-    let axis = getPlaneAxis();
-    console.log(key.code)
-
-    switch(key.code){
-        case "KeyD":
-            cameraCords = cameraCords.map(function(num,idx){return num +axis[1][idx]});
-            break;
-        case "KeyW":
-            cameraCords = cameraCords.map(function(num,idx){return num + axis[0][idx]});
-            break;
-        case "KeyA":
-            cameraCords = cameraCords.map(function(num,idx){return num - axis[1][idx]});
-            break;
-        case "KeyS":
-            cameraCords = cameraCords.map(function(num,idx){return num - axis[0][idx]});
-            break;
-        case "Space":
-            cameraCords = cameraCords.map(function(num,idx){return num + axis[2][idx]});
-            break;
-        case "KeyT":
-            cameraCords = cameraCords.map(function(num,idx){return num - axis[2][idx]});
-            break;
-        case "KeyQ":
-            camera_angles[1] -=1;
-            break;
-        case "KeyE":
-            camera_angles[1] +=1;
-            break;
-        case "KeyR":
-            camera_angles[0] +=1;
-            break;
-        case "KeyF":
-            camera_angles[0] -=1;
-            break;
-    }
-
-}
-*/
 
 // The four "front" vertices
 const vAf = new vertice (-20, 50, 10)

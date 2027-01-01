@@ -1,6 +1,8 @@
 # cttc.github.io
 Esto simplemente é unha proba de páxina web persoal
 
+gabriel gambetta- computer graphics from scratch
+
 # Controis (temp)
 
 - WASD: movemento tradicional adiante,esquerda,atras e dereita, respectivamente.
